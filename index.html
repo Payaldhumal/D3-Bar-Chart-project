@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      margin-top: 40px;
+      background: #f7f7f7;
+    }
+
+    #title {
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    svg {
+      background: white;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      padding: 20px;
+    }
+
+    .bar {
+      fill: steelblue;
+    }
+
+    #tooltip {
+      position: absolute;
+      padding: 8px;
+      background: black;
+      color: white;
+      border-radius: 4px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.2s ease-in-out;
+    }
+  </style>
+
+</head>
+<body>
+
+  <div id="title">United States GDP (1947–2015)</div>
+
+  <div id="tooltip"></div>
+
+  <svg id="chart" width="900" height="500"></svg>
+
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script>
+
+    const url =
+      "https://raw.githubusercontent.com/freeCodeCamp/ProjectReferenceData/master/GDP-data.json";
+
+    const svg = d3.select("#chart");
+    const width = +svg.attr("width");
+    const height = +svg.attr("height");
+    const padding = 60;
+
+    const tooltip = d3.select("#tooltip");
+
+    d3.json(url).then(data => {
+      const dataset = data.data;
+
+      const xScale = d3.scaleBand()
+        .domain(dataset.map(d => d[0]))
+        .range([padding, width - padding])
+        .padding(0.1);
+
+      const yScale = d3.scaleLinear()
+        .domain([0, d3.max(dataset, d => d[1])])
+        .range([height - padding, padding]);
+
+      // Axes
+      const xAxis = d3.axisBottom(xScale)
+        .tickValues(xScale.domain().filter(function (d, i) {
+          return i % 20 === 0;  // fewer labels so it's readable
+        }));
+
+      const yAxis = d3.axisLeft(yScale);
+
+      svg.append("g")
+        .attr("id", "x-axis")
+        .attr("transform", `translate(0, ${height - padding})`)
+        .call(xAxis);
+
+      svg.append("g")
+        .attr("id", "y-axis")
+        .attr("transform", `translate(${padding}, 0)`)
+        .call(yAxis);
+
+      // Bars
+      svg.selectAll(".bar")
+        .data(dataset)
+        .enter()
+        .append("rect")
+        .attr("class", "bar")
+        .attr("x", d => xScale(d[0]))
+        .attr("y", d => yScale(d[1]))
+        .attr("width", xScale.bandwidth())
+        .attr("height", d => (height - padding) - yScale(d[1]))
+        .attr("data-date", d => d[0])
+        .attr("data-gdp", d => d[1])
+        .on("mouseover", (event, d) => {
+          tooltip.style("opacity", 0.9)
+            .style("left", event.pageX + 10 + "px")
+            .style("top", event.pageY - 28 + "px")
+            .attr("data-date", d[0])
+            .html(
+              `<strong>Date:</strong> ${d[0]}<br><strong>GDP:</strong> $${d[1]} Billion`
+            );
+        })
+        .on("mouseout", () => tooltip.style("opacity", 0));
+    });
+
+  </script>
+
+  <!-- FreeCodeCamp Test Suite -->
+  <script src="https://cdn.freecodecamp.org/testable-projects-fcc/v1/bundle.js"></script>
+
+</body>
+</html>
+
